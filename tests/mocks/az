@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+
+# Mock Azure CLI for local testing
+
+set -euo pipefail
+
+# Simulate Azure authentication check
+if [[ "${1:-} ${2:-}" == "account show" ]]; then
+
+    if [[ "${MOCK_AZ_NOT_LOGGED_IN:-0}" == "1" ]]; then
+        echo "Mock: Not logged in to Azure." >&2
+        exit 1
+    fi
+
+    exit 0
+fi
+
+# Simulate Azure resource listing
+if [[ "${1:-} ${2:-}" == "resource list" ]]; then
+
+    if [[ "${MOCK_AZ_RESOURCE_FAIL:-0}" == "1" ]]; then
+        echo "Mock: Failed to retrieve resources." >&2
+        exit 1
+    fi
+
+    shift 2
+
+    location="unknown"
+    resource_type="unknown"
+
+    while (($#)); do
+        case "$1" in
+            --location)
+                location="$2"
+                shift 2
+                ;;
+            --resource-type)
+                resource_type="$2"
+                shift 2
+                ;;
+            *)
+                shift
+                ;;
+        esac
+    done
+
+    echo -e "Name\tResourceGroup\tLocation\tType"
+
+    echo -e "demo-resource\tdev-rg\t${location}\t${resource_type}"
+
+    exit 0
+fi
+
+echo "Mock: Unsupported Azure CLI command." >&2
+exit 99
