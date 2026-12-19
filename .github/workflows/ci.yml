@@ -1,4 +1,3 @@
-
 name: Azure Cloud Inventory CI
 
 on:
@@ -15,33 +14,32 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # Step 1: Checkout repository
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      # Step 2: Install ShellCheck
       - name: Install ShellCheck
         run: |
           sudo apt-get update
           sudo apt-get install --yes shellcheck
 
-      # Step 3: Validate Bash syntax
       - name: Check Bash syntax
         run: |
           bash -n scripts/azure_resource_list.sh
           bash -n tests/mocks/az
           bash -n tests/test_azure_resource_list.sh
+          bash -n tests/test_cli_options.sh
 
-      # Step 4: Run ShellCheck
       - name: Run ShellCheck
         run: |
           shellcheck scripts/azure_resource_list.sh
           shellcheck tests/mocks/az
           shellcheck tests/test_azure_resource_list.sh
+          shellcheck tests/test_cli_options.sh
 
-      # Step 5: Run automated tests
       - name: Run automated tests
         run: |
           chmod +x tests/test_azure_resource_list.sh
+          chmod +x tests/test_cli_options.sh
           chmod +x tests/mocks/az
           ./tests/test_azure_resource_list.sh
+          ./tests/test_cli_options.sh

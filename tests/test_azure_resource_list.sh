@@ -120,7 +120,7 @@ assert_case \
 assert_case \
     "Missing arguments validation" \
     2 \
-    "Exactly 2 arguments are required." \
+    "Error: Region and service cannot be empty." \
     env "PATH=$MOCK_DIR:$PATH" "$APP"
 
 ###############################################################################

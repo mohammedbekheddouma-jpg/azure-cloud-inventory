@@ -1,73 +1,71 @@
 #!/usr/bin/env bash
-
-# Mock Azure CLI for local testing
-
 set -euo pipefail
 
-# Simulate Azure authentication check
-if [[ "${1:-} ${2:-}" == "account show" ]]; then
+command="${1:-} ${2:-}"
 
-    if [[ "${MOCK_AZ_NOT_LOGGED_IN:-0}" == "1" ]]; then
-        echo "Mock: Not logged in to Azure." >&2
+case "$command" in
+    "account show")
+        [[ "${MOCK_AZ_NOT_LOGGED_IN:-0}" == "1" ]] && exit 1
+        exit 0
+        ;;
+
+    "account list")
+        [[ "${MOCK_AZ_SUBSCRIPTION_CHECK_FAIL:-0}" == "1" ]] && exit 1
+
+        if [[ "${MOCK_AZ_NO_SUBSCRIPTION:-0}" == "1" ]]; then
+            echo "0"
+        else
+            echo "1"
+        fi
+        exit 0
+        ;;
+
+    "resource list")
+        shift 2
+
+        region=""
+        resource_type=""
+        resource_group=""
+        subscription=""
+        output="table"
+
+        while (($#)); do
+            case "$1" in
+                --location)      region="${2:?}"; shift 2 ;;
+                --resource-type) resource_type="${2:?}"; shift 2 ;;
+                --resource-group) resource_group="${2:?}"; shift 2 ;;
+                --subscription)  subscription="${2:?}"; shift 2 ;;
+                --output)        output="${2:?}"; shift 2 ;;
+                *) echo "Unknown argument: $1" >&2; exit 1 ;;
+            esac
+        done
+
+        [[ "${MOCK_AZ_RESOURCE_FAIL:-0}" == "1" ]] && exit 1
+
+        if [[ -n "${MOCK_AZ_LOG:-}" ]]; then
+            printf '%s\n' \
+                "region=$region resource_type=$resource_type resource_group=$resource_group subscription=$subscription output=$output" \
+                >> "$MOCK_AZ_LOG"
+        fi
+
+        if [[ "$output" == "json" ]]; then
+            cat <<JSON
+[
+  {
+    "name": "demo-resource",
+    "resourceGroup": "${resource_group:-dev-rg}",
+    "location": "$region",
+    "type": "$resource_type"
+  }
+]
+JSON
+        else
+            echo "demo-resource ${resource_group:-dev-rg} $region $resource_type"
+        fi
+        ;;
+
+    *)
+        echo "Unsupported Azure command: $command" >&2
         exit 1
-    fi
-
-    exit 0
-fi
-
-# Simulate Azure subscription check
-if [[ "${1:-} ${2:-}" == "account list" ]]; then
-
-    if [[ "${MOCK_AZ_SUBSCRIPTION_CHECK_FAIL:-0}" == "1" ]]; then
-        echo "Mock: Subscription check failed." >&2
-        exit 1
-    fi
-
-    if [[ "${MOCK_AZ_NO_SUBSCRIPTION:-0}" == "1" ]]; then
-        printf '0\n'
-    else
-        printf '1\n'
-    fi
-
-    exit 0
-fi
-
-# Simulate Azure resource listing
-if [[ "${1:-} ${2:-}" == "resource list" ]]; then
-
-    if [[ "${MOCK_AZ_RESOURCE_FAIL:-0}" == "1" ]]; then
-        echo "Mock: Failed to retrieve resources." >&2
-        exit 1
-    fi
-
-    shift 2
-
-    location="unknown"
-    resource_type="unknown"
-
-    while (($#)); do
-        case "$1" in
-            --location)
-                location="$2"
-                shift 2
-                ;;
-            --resource-type)
-                resource_type="$2"
-                shift 2
-                ;;
-            *)
-                shift
-                ;;
-        esac
-    done
-
-    printf 'Name\tResourceGroup\tLocation\tType\n'
-    printf 'demo-resource\tdev-rg\t%s\t%s\n' \
-        "$location" "$resource_type"
-
-    exit 0
-fi
-
-echo "Mock: Unsupported Azure CLI command." >&2
-exit 99
-
+        ;;
+esac
