@@ -144,6 +144,28 @@ assert_case \
     env "PATH=$TMP_DIR" /usr/bin/bash "$APP" eastus vm
 
 ###############################################################################
+###############################################################################
+# Test 9: No enabled Azure subscription
+###############################################################################
+
+assert_case \
+    "No enabled Azure subscription" \
+    7 \
+    "No enabled Azure subscription found." \
+    env "PATH=$MOCK_DIR:$PATH" MOCK_AZ_NO_SUBSCRIPTION=1 \
+    "$APP" eastus vm
+
+###############################################################################
+# Test 10: Subscription verification failure
+###############################################################################
+
+assert_case \
+    "Subscription verification failure" \
+    8 \
+    "Unable to verify Azure subscriptions." \
+    env "PATH=$MOCK_DIR:$PATH" MOCK_AZ_SUBSCRIPTION_CHECK_FAIL=1 \
+    "$APP" eastus vm
+
 # Test summary
 ###############################################################################
 

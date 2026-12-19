@@ -15,6 +15,23 @@ if [[ "${1:-} ${2:-}" == "account show" ]]; then
     exit 0
 fi
 
+# Simulate Azure subscription check
+if [[ "${1:-} ${2:-}" == "account list" ]]; then
+
+    if [[ "${MOCK_AZ_SUBSCRIPTION_CHECK_FAIL:-0}" == "1" ]]; then
+        echo "Mock: Subscription check failed." >&2
+        exit 1
+    fi
+
+    if [[ "${MOCK_AZ_NO_SUBSCRIPTION:-0}" == "1" ]]; then
+        printf '0\n'
+    else
+        printf '1\n'
+    fi
+
+    exit 0
+fi
+
 # Simulate Azure resource listing
 if [[ "${1:-} ${2:-}" == "resource list" ]]; then
 
@@ -44,12 +61,13 @@ if [[ "${1:-} ${2:-}" == "resource list" ]]; then
         esac
     done
 
-    echo -e "Name\tResourceGroup\tLocation\tType"
-
-    echo -e "demo-resource\tdev-rg\t${location}\t${resource_type}"
+    printf 'Name\tResourceGroup\tLocation\tType\n'
+    printf 'demo-resource\tdev-rg\t%s\t%s\n' \
+        "$location" "$resource_type"
 
     exit 0
 fi
 
 echo "Mock: Unsupported Azure CLI command." >&2
 exit 99
+
